@@ -1,0 +1,68 @@
+plugins {
+    id 'application'
+    id 'maven-publish'
+}
+
+group = findProperty('GROUP') ?: 'io.github.vladislav-sidorovich'
+version = findProperty('VERSION_NAME') ?: '0.1.0-SNAPSHOT'
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            // The Maven artifactId defaults to rootProject.name from settings.gradle.
+            from components.java
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    // The Kernel action is not in Iceberg 1.12.0. Restrict snapshot resolution to Iceberg.
+    maven {
+        url = uri('https://repository.apache.org/content/repositories/snapshots/')
+        mavenContent { snapshotsOnly() }
+        content { includeGroup 'org.apache.iceberg' }
+    }
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+application {
+    mainClass = 'io.github.delta2iceberg.example.DeltaToIceberg'
+}
+
+dependencies {
+    implementation platform('org.apache.iceberg:iceberg-bom:1.13.0-SNAPSHOT')
+    implementation 'org.apache.iceberg:iceberg-core'
+    implementation 'org.apache.iceberg:iceberg-delta-lake'
+
+    // Iceberg expects the application to supply Hadoop and Delta Kernel.
+    implementation 'org.apache.hadoop:hadoop-client-api:3.4.3'
+    runtimeOnly 'org.apache.hadoop:hadoop-client-runtime:3.4.3'
+    implementation 'io.delta:delta-kernel-api:4.5.0'
+    runtimeOnly 'io.delta:delta-kernel-defaults:4.5.0'
+    runtimeOnly 'org.slf4j:slf4j-simple:2.0.18'
+
+    testImplementation 'io.github.vladislav-sidorovich:delta-verification:0.1.0'
+    testImplementation 'org.apache.iceberg:iceberg-data'
+    testImplementation platform('org.junit:junit-bom:5.14.1')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+// Keep the sample table and its extractor off the application classpath.
+tasks.register('demo', JavaExec) {
+    group = 'application'
+    description = 'Snapshot a sample Delta table into a local Iceberg warehouse.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.delta2iceberg.example.Demo'
+    args layout.buildDirectory.dir('demo').get().asFile
+}
