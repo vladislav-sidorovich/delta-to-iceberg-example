@@ -131,8 +131,8 @@ fresh warehouse for every name returned by `DeltaVerificationTables.tableNames()
 ./gradlew test --tests io.github.delta2iceberg.example.AllDeltaTablesTest
 ```
 
-With [`delta-verification:0.1.0`](https://github.com/vladislav-sidorovich/delta-verification),
-**68 of 108 tables convert to Iceberg v3**. The test reloads each table, verifies its format
+With [`delta-verification:0.2.0`](https://github.com/vladislav-sidorovich/delta-verification),
+**69 of 109 tables (63.3%) convert to Iceberg v3**. The test reloads each table, verifies its format
 version, and checks that the data files in its current snapshot exist. This is not a full
 row comparison for every fixture.
 
